@@ -104,6 +104,8 @@ def probe(half, data, coll):
 
 
 def entry_conf(entry):
+    if isinstance(entry, list):
+        entry = entry[0] if entry else None
     if isinstance(entry, dict):
         for k in ("confidence", "conf", "score"):
             v = entry.get(k)
@@ -162,6 +164,9 @@ def camera_to_HP(cam):
 
 def entry_matrix(entry):
     """A raw 3x3 matrix hiding in the entry, or None."""
+    # the real ccbv wraps each frame's dict in a single-element list
+    if isinstance(entry, list):
+        entry = entry[0] if entry else None
     m = entry
     if isinstance(entry, dict):
         for k in ("homography", "h", "H", "homography_matrix", "matrix"):
