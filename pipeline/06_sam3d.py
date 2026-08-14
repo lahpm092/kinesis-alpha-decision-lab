@@ -164,8 +164,12 @@ def estimate_track(est, frames_dir, by_f, tid, f_lo, f_hi):
             continue
         if not outs:
             continue
-        kp = np.asarray(outs[0].get("pred_keypoints_3d"))
-        if kp is None or kp.shape[0] < N_JOINTS:
+        kp3 = outs[0].get("pred_keypoints_3d") if hasattr(outs[0], "get") \
+            else getattr(outs[0], "pred_keypoints_3d", None)
+        if kp3 is None:
+            continue
+        kp = np.asarray(kp3, dtype=np.float64)
+        if kp.ndim != 2 or kp.shape[0] < N_JOINTS:
             continue
         kp = kp[:N_JOINTS, :3].astype(np.float64)
         if not np.all(np.isfinite(kp)):
