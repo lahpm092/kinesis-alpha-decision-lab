@@ -290,7 +290,9 @@ export async function render(mountEl, ctx) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.5, 640);
   // a low broadcast-ish 3/4 angle to start
-  camera.position.set(PITCH.length / 2 - 26, 18, -24);
+  // Elevated main-stand view: the whole pitch in frame, near-touchline pieces
+  // visibly ON the turf (a lower angle made them float in the foreground).
+  camera.position.set(PITCH.length / 2, 58, -46);
 
   const pitch = createPitch(scene, { showLabels: false, goals: true,
                                      lights: true, atmosphere: true });
@@ -861,6 +863,11 @@ export async function render(mountEl, ctx) {
   raf = requestAnimationFrame(frame);
   renderHud();
   updateSphere();
+
+  // QA hook: only with ?debug=1 — lets headless probes read the live scene.
+  if (new URLSearchParams(location.search).get('debug') === '1') {
+    window.__lab = { scene, pieces, poses, match, squads, S };
+  }
 
   // ---- dispose ------------------------------------------------------------
   return function dispose() {
