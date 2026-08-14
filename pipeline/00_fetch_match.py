@@ -27,19 +27,10 @@ Idempotent: existing files are kept.
 """
 import argparse
 import sys
-from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
-DATA = REPO / "data" / "soccernet"
-GAME = "spain_laliga/2015-2016/2016-04-02 - 21-30 Barcelona 1 - 2 Real Madrid"
+from common import DATA, GAME, LABEL_FILES
+
 MIRROR = "tartotarto/soccernet-500-videos"
-LABEL_FILES = [
-    "Labels-v2.json",
-    "1_player_boundingbox_maskrcnn.json",
-    "2_player_boundingbox_maskrcnn.json",
-    "1_field_calib_ccbv.json",
-    "2_field_calib_ccbv.json",
-]
 
 
 def fetch_labels():

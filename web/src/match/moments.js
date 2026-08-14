@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createPitch, toWorld } from '../kernel/pitch.js';
 import { makePiece } from '../kernel/pieces.js';
+import { traceFlight, BALL } from '../kernel/aiming.js';
 import { T } from '../core/theme.js';
 import { icosphere } from '../geodesic/icosphere.js';
 import { kickField } from '../geodesic/kickfield.js';
@@ -463,6 +464,7 @@ async function renderDetail(root, id, theme) {
   }
 
   // the thesis, computed once from the frozen kick frame
+  let theKick = null;                    // {ctx, best} — the ghost flies this
   {
     const kc = pickCarrier(moment, moment.kick.frame);
     const takenDir = actualKickDir(moment);
@@ -470,6 +472,7 @@ async function renderDetail(root, id, theme) {
     if (kc) {
       const kctx = fieldCtxFor(moment, moment.kick.frame, kc);
       bestK = kickField(SPH, kctx).best;
+      if (bestK) theKick = { ctx: kctx, best: bestK };
     }
     if (takenDir) {
       const a = azElDeg(takenDir);
@@ -489,6 +492,67 @@ async function renderDetail(root, id, theme) {
       : `${DEFAULT_KICK_SPEED} m/s`;
     spd.row.append(el('span', 'why',
       moment.kick.speedEst != null ? 'kick.speedEst' : 'no estimate — kernel default'));
+  }
+
+  // ---- the ghost ball ----------------------------------------------------
+  // Press G (or the GHOST button): the kick the sphere wanted, flown through
+  // the kernel integrator as a sienna arc, beside the amber trail of what the
+  // record says actually happened. The counterfactual, drawn.
+  let ghostBtn = null;
+  const ghostBits = [];                  // {obj, geo, mat} to dispose
+  if (theKick) {
+    const { ctx, best } = theKick;
+    const mkLine = (pts, color, dashed) => {
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = dashed
+        ? new THREE.LineDashedMaterial({ color, dashSize: 0.5, gapSize: 0.35,
+            transparent: true, opacity: 0.9 })
+        : new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.8 });
+      const line = new THREE.Line(geo, mat);
+      if (dashed) line.computeLineDistances();
+      line.visible = false;
+      scene.add(line);
+      ghostBits.push({ obj: line, geo, mat });
+      return line;
+    };
+    // the wanted flight, traced by the same integrator the score used
+    const wpts = [];
+    const v0 = best.dir.map((c) => c * ctx.speed);
+    const gx = ctx.goal ? ctx.goal.x : null;
+    const gs = gx != null ? Math.sign(gx - ctx.from[0]) || 1 : 0;
+    traceFlight([ctx.from[0], ctx.from[1], BALL.radius], v0, 0, {
+      dt: 0.02, maxT: 2.6,
+      onStep: (p) => {
+        wpts.push(toWorld([p[0], p[1]], p[2]).clone());
+        // a wanted SHOT ends its story half a metre past the goal line
+        return !(best.outcome === 2 && gx != null && (p[0] - gx) * gs > 0.5);
+      },
+    });
+    const ghostLine = mkLine(wpts, T.sienna2 || '#C25E32', true);
+    // the recorded flight, where the record has a ball
+    const apts = [];
+    const f0 = moment.kick.frame;
+    for (let i = f0; i < Math.min(nF, f0 + Math.round(2.6 * (moment.source.fps || 12.5))); i++) {
+      const b = moment.frames[i].ball;
+      if (b) apts.push(toWorld([b[0], b[1]], b[2]).clone());
+    }
+    const takenLine = apts.length > 1 ? mkLine(apts, T.amber || '#FFB454', false) : null;
+
+    let ghostOn = false;
+    ghostBtn = el('button', 'fbtn', 'ghost');
+    const setGhost = (v) => {
+      ghostOn = v;
+      ghostBtn.classList.toggle('is-on', v);
+      ghostLine.visible = v;
+      if (takenLine) takenLine.visible = v;
+    };
+    ghostBtn.addEventListener('click', () => setGhost(!ghostOn));
+    timerow.insertBefore(ghostBtn, rail);
+    const onKey = (e) => {
+      if (e.key === 'g' && !e.metaKey && !e.ctrlKey) setGhost(!ghostOn);
+    };
+    addEventListener('keydown', onKey);
+    ghostBits.push({ obj: null, geo: null, mat: null, off: () => removeEventListener('keydown', onKey) });
   }
 
   // ---- playback state ----
@@ -646,6 +710,12 @@ async function renderDetail(root, id, theme) {
     scene.remove(ballG);
     ballGeo.dispose(); ballMat.dispose(); glowMat.dispose(); glowTex.dispose();
     if (poseLayer) poseLayer.dispose();
+    for (const g of ghostBits) {
+      if (g.off) g.off();
+      if (g.obj) scene.remove(g.obj);
+      if (g.geo) g.geo.dispose();
+      if (g.mat) g.mat.dispose();
+    }
     if (vis) { scene.remove(vis.group); vis.dispose(); }
     pitchH.dispose();
     renderer.dispose();
