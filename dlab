@@ -1,0 +1,40 @@
+#!/bin/bash
+# KINESIS Decision Lab entry point.
+#   ./dlab dev               open the lab (vite, port 5174)
+#   ./dlab build             production build into web/dist
+#   ./dlab preview           serve the built app (port 4174)
+#   ./dlab selftest          kernel 134-check selftest + every web/tests/*.selftest.mjs
+#   ./dlab fetch [...]       download SoccerNet labels + match video (pipeline venv)
+#   ./dlab pipeline <stage>  run pipeline/<stage>*.py, e.g. ./dlab pipeline 01 --half 2
+cd "$(dirname "$0")"
+
+pick_python() {
+  for cand in "$DLAB_PYTHON" ./pipeline/.venv/bin/python python3; do
+    [ -n "$cand" ] && command -v "$cand" >/dev/null 2>&1 && { echo "$cand"; return; }
+  done
+  echo python3
+}
+PY="$(pick_python)"
+
+case "${1:-dev}" in
+  dev) shift; cd web && exec pnpm dev "$@" ;;
+  build) shift; cd web && exec pnpm build "$@" ;;
+  preview) shift; cd web && exec pnpm preview "$@" ;;
+  selftest) shift
+    echo "== web/src/kernel/selftest.js"
+    node web/src/kernel/selftest.js || exit 1
+    for t in web/tests/*.selftest.mjs; do
+      [ -e "$t" ] || continue
+      echo "== $t"; node "$t" || exit 1
+    done ;;
+  fetch) shift; exec "$PY" pipeline/00_fetch_match.py "$@" ;;
+  pipeline) shift
+    stage="$1"
+    [ -n "$stage" ] || { echo "usage: ./dlab pipeline <stage> [args]"; exit 2; }
+    shift
+    script=""
+    for f in pipeline/"$stage"*.py; do [ -e "$f" ] && { script="$f"; break; }; done
+    [ -n "$script" ] || { echo "dlab: no pipeline stage matches '$stage'"; exit 2; }
+    exec "$PY" "$script" "$@" ;;
+  *) echo "usage: ./dlab [dev|build|preview|selftest|fetch|pipeline]"; exit 2 ;;
+esac

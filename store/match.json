@@ -1,0 +1,41 @@
+{
+ "fixture": true,
+ "generated": "tools/make_demo_moment.mjs",
+ "match": {
+  "name": "Barcelona 1–2 Real Madrid",
+  "competition": "La Liga · El Clásico",
+  "date": "2016-04-02",
+  "venue": "Camp Nou"
+ },
+ "teams": {
+  "A": {
+   "name": "Barcelona",
+   "kit": "#A50044"
+  },
+  "B": {
+   "name": "Real Madrid",
+   "kit": "#EFE4CB"
+  }
+ },
+ "moments": [
+  {
+   "id": "demo-h2-8512",
+   "file": "moments/demo-h2-8512.json",
+   "event": {
+    "label": "Goal",
+    "team": "away",
+    "gameTime": "2 - 85:12"
+   },
+   "kicker": 9,
+   "kickerTeam": "B",
+   "frames": 226,
+   "durationS": 18,
+   "provenance": {
+    "positions": "modelled",
+    "velocities": "derived",
+    "ball": "modelled",
+    "poses": "none"
+   }
+  }
+ ]
+}

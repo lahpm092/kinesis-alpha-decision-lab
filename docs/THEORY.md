@@ -8,20 +8,20 @@ The lab colors the sphere by *what happens if you kick there*, and the
 
 ## 1. Ball flight
 
-State: position **p**, velocity **v**, angular velocity **ω** (rad/s).
-Forces on a 0.43 kg, r = 0.11 m ball in air (ρ = 1.225 kg/m³, A = πr²):
-
-- gravity: (0, −mg, 0)
-- drag: F_d = −½ ρ C_d A |v| **v**, with C_d(|v|) crossing the drag crisis
-  (~0.45 below ≈ 12 m/s, ~0.25 above; smooth blend)
-- Magnus: F_m = ½ ρ C_l A |v|² (ω̂ × v̂), with C_l a function of the spin
-  parameter S = r|ω| / |v| (empirical fit, Goff–Carré family)
-
-Integrated with RK4 at 240 Hz. Spin decays slowly (τ ≈ 10 s); bounces use a
-restitution + friction model (sim only). One implementation in TypeScript
-serves both the browser (live) and the precompute CLI (node) so the
-real-match analysis and the simulator can never disagree; golden trajectory
-tests pin the numbers.
+The flight model is NOT re-derived here: `kernel/aiming.js`, vendored from
+kinesis-alpha, is the family's single source of ballistic truth — gravity,
+an air-drag stand-in whose constant was fitted so a 25 m/s shot decelerates
+at ~8 m/s² (what ½ρC_dAv² gives a size-5 ball post-drag-crisis), a lateral
+Magnus acceleration bridged to real spin by k = 1.1·10⁻³ N/(rad·m/s²·s⁻¹),
+a bounce (e = 0.34, grass grab 0.58) and a roll (2.9 m/s²). Its constants
+were fitted against 23 measured flights from real footage
+(kinesis-alpha `pipeline/stage06b_ballistics.py`), which is a stronger
+warrant than quoting wind-tunnel Cd curves — though the quoted literature
+(Goff & Carré 2009/2010; Bray & Kerwin 2003: Cd 0.25–0.30, Cl 0.23–0.29 for
+spinning free kicks; Asai/Hong wind-tunnel drag-crisis data) brackets the
+same numbers. One implementation serves the browser live and any offline
+precompute, so the real-match analysis and the simulator can never
+disagree; the kernel's own 134-check selftest pins it.
 
 ## 2. Scoring a direction
 
